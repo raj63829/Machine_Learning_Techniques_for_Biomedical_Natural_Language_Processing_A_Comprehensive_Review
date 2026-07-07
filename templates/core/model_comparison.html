@@ -1,0 +1,80 @@
+{% extends 'core/base.html' %}
+{% block title %}Model Comparison{% endblock %}
+{% block page_title %}Model Comparison{% endblock %}
+
+{% block content %}
+
+<div class="section-header">
+  <h3>Performance Comparison</h3>
+  <p>Side-by-side evaluation of Random Forest, Gradient Boosting, and SVM (Linear) classifiers.</p>
+</div>
+
+<!-- summary table -->
+<div class="card mb-4">
+  <div class="card-title">Summary Table</div>
+  <table>
+    <thead>
+      <tr>
+        <th>Model</th>
+        <th>Accuracy</th>
+        <th>Precision (W)</th>
+        <th>Recall (W)</th>
+        <th>F1-Score (W)</th>
+        <th>Detail</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for name, m in metrics.items %}
+      <tr>
+        <td>
+          <strong>{{ name }}</strong>
+          {% if forloop.first %}<span class="badge badge-green" style="margin-left:6px;">best</span>{% endif %}
+        </td>
+        <td><span class="text-accent1">{{ m.accuracy|floatformat:4 }}</span></td>
+        <td>{{ m.precision|floatformat:4 }}</td>
+        <td>{{ m.recall|floatformat:4 }}</td>
+        <td><strong>{{ m.f1|floatformat:4 }}</strong></td>
+        <td><a href="{% url 'model_detail' name %}" class="btn btn-outline btn-sm">View →</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- bar chart -->
+<div class="card mb-4">
+  <div class="card-title">Grouped Bar Chart — All Metrics</div>
+  <p class="text-subtle" style="font-size:12.5px; margin-bottom:14px;">
+    Each cluster of bars represents one evaluation metric; colour denotes model.
+  </p>
+  <img src="{{ chart_bar }}" alt="Bar chart comparison" class="chart-img">
+</div>
+
+<!-- line chart -->
+<div class="card mb-4">
+  <div class="card-title">Line Graph — Metric Trends</div>
+  <p class="text-subtle" style="font-size:12.5px; margin-bottom:14px;">
+    Each line traces one model's scores across accuracy → precision → recall → F1.
+  </p>
+  <img src="{{ chart_line }}" alt="Line graph comparison" class="chart-img">
+</div>
+
+<!-- per-model confusion-matrix thumbnails -->
+<div class="section-header mt-6">
+  <h3>Individual Confusion Matrices</h3>
+  <p>Click any model to view its full detail page.</p>
+</div>
+<div class="grid-3" style="gap:20px;">
+  {% for name, m in metrics.items %}
+  <div class="card card-sm" style="text-align:center;">
+    <div class="card-title" style="text-align:left;">{{ name }}</div>
+    <div style="display:flex; gap:8px; justify-content:center; margin-bottom:12px;">
+      <span class="badge badge-blue">Acc {{ m.accuracy|floatformat:3 }}</span>
+      <span class="badge badge-green">F1 {{ m.f1|floatformat:3 }}</span>
+    </div>
+    <a href="{% url 'model_detail' name %}" class="btn btn-outline btn-sm">Full Report →</a>
+  </div>
+  {% endfor %}
+</div>
+
+{% endblock %}

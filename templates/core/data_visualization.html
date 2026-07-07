@@ -1,0 +1,88 @@
+{% extends 'core/base.html' %}
+{% block title %}Data Explorer{% endblock %}
+{% block page_title %}Data Explorer{% endblock %}
+
+{% block content %}
+
+<div class="section-header">
+  <h3>Dataset Visualizations</h3>
+  <p>Exploring the Biomedical NLP EHR Dataset — {{ stats.total_records }} records across 6 disease classes.</p>
+</div>
+
+<!-- top stats -->
+<div class="stats-grid" style="margin-bottom:28px;">
+  <div class="stat-box">
+    <div class="label">Records</div>
+    <div class="value text-accent1">{{ stats.total_records }}</div>
+  </div>
+  {% for disease, count in stats.disease_counts.items %}
+  <div class="stat-box">
+    <div class="label">{{ disease }}</div>
+    <div class="value">{{ count }}</div>
+    <div class="sub">records</div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- pie + bar -->
+<div class="chart-grid-2" style="margin-bottom:24px;">
+  <div class="card">
+    <div class="card-title">🥧 Disease Share — Pie Chart</div>
+    <p class="text-subtle" style="font-size:12.5px; margin-bottom:12px;">Proportional distribution of diagnoses in the dataset.</p>
+    <img src="{{ chart_pie }}" alt="Pie chart" class="chart-img">
+  </div>
+  <div class="card">
+    <div class="card-title">📊 Record Count — Bar Chart</div>
+    <p class="text-subtle" style="font-size:12.5px; margin-bottom:12px;">Absolute count of records per disease class.</p>
+    <img src="{{ chart_bar }}" alt="Bar chart" class="chart-img">
+  </div>
+</div>
+
+<!-- age histogram -->
+<div class="card" style="margin-bottom:24px;">
+  <div class="card-title">📈 Age Distribution — Line / Histogram</div>
+  <p class="text-subtle" style="font-size:12.5px; margin-bottom:12px;">
+    Overlapping age histograms for each disease class, revealing demographic patterns.
+  </p>
+  <img src="{{ chart_age }}" alt="Age distribution" class="chart-img">
+</div>
+
+<!-- avg numeric -->
+<div class="card" style="margin-bottom:24px;">
+  <div class="card-title">📉 Avg Clinical Metrics by Disease</div>
+  <p class="text-subtle" style="font-size:12.5px; margin-bottom:12px;">
+    Mean blood pressure, glucose, and cholesterol for each disease group — useful for understanding biomarker differences.
+  </p>
+  <img src="{{ chart_numeric }}" alt="Clinical metrics" class="chart-img">
+</div>
+
+<!-- text stats -->
+<div class="grid-2" style="gap:20px;">
+  <div class="card">
+    <div class="card-title">Smoking Status</div>
+    {% for s, c in stats.smoking_counts.items %}
+    <div class="prob-row">
+      <span class="prob-label">{{ s }}</span>
+      <div class="prob-bar-wrap">
+        <div class="prob-bar" style="width:{% widthratio c stats.total_records 100 %}%; background:var(--accent3);"></div>
+      </div>
+      <span class="prob-val">{{ c }}</span>
+    </div>
+    {% endfor %}
+  </div>
+  <div class="card">
+    <div class="card-title">Chronic Disease Risk</div>
+    {% for r, c in stats.risk_counts.items %}
+    <div class="prob-row">
+      <span class="prob-label">{{ r }}</span>
+      <div class="prob-bar-wrap">
+        <div class="prob-bar" style="width:{% widthratio c stats.total_records 100 %}%; 
+          background:{% if r == 'High' %}var(--accent2){% elif r == 'Medium' %}var(--accent3){% else %}var(--accent4){% endif %};"></div>
+      </div>
+      <span class="prob-val">{{ c }}</span>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+{% endblock %}

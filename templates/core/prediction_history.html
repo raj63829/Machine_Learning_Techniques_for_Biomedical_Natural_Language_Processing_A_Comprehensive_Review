@@ -1,0 +1,87 @@
+{% extends 'core/base.html' %}
+{% block title %}Prediction Log{% endblock %}
+{% block page_title %}Prediction Log{% endblock %}
+
+{% block content %}
+
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+  <div>
+    <div style="font-size:13px; color:var(--subtle);">All predictions made through the system.</div>
+  </div>
+  <a href="{% url 'predict_disease' %}" class="btn btn-primary btn-sm">+ New Prediction</a>
+</div>
+
+<div class="card">
+  {% if page_obj.object_list %}
+  <table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Date</th>
+        <th>Age</th>
+        <th>Gender</th>
+        <th>Symptoms</th>
+        <th>BP</th>
+        <th>Glucose</th>
+        <th>Cholesterol</th>
+        <th>Predicted</th>
+        <th>Confidence</th>
+        <th>Model</th>
+        <th style="text-align:right;">Report</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for p in page_obj %}
+      <tr>
+        <td class="text-subtle">{{ p.id }}</td>
+        <td class="text-subtle" style="white-space:nowrap;">{{ p.prediction_date|date:"M d, Y H:i" }}</td>
+        <td>{{ p.age }}</td>
+        <td>{{ p.gender }}</td>
+        <td style="max-width:160px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12.5px;">
+          {{ p.symptoms_text|truncatechars:35 }}
+        </td>
+        <td>{{ p.blood_pressure }}</td>
+        <td>{{ p.glucose }}</td>
+        <td>{{ p.cholesterol }}</td>
+        <td><span class="badge badge-blue">{{ p.predicted_disease }}</span></td>
+        <td>
+          {% if p.confidence_score >= 80 %}
+            <span class="badge badge-green">{{ p.confidence_score }}%</span>
+          {% elif p.confidence_score >= 60 %}
+            <span class="badge badge-yellow">{{ p.confidence_score }}%</span>
+          {% else %}
+            <span class="badge badge-red">{{ p.confidence_score }}%</span>
+          {% endif %}
+        </td>
+        <td class="text-subtle" style="font-size:12px;">{{ p.model_used }}</td>
+        <td style="text-align:right;">
+          <a href="{% url 'download_prediction_pdf' p.id %}" class="btn btn-outline btn-sm" style="padding: 4px 8px; font-size: 11px;">PDF</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <!-- pagination -->
+  <div class="pagination">
+    {% if page_obj.has_previous %}
+      <a href="?page=1">«</a>
+      <a href="?page={{ page_obj.previous_page_number }}">‹</a>
+    {% endif %}
+    <span class="current">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}
+      <a href="?page={{ page_obj.next_page_number }}">›</a>
+      <a href="?page={{ page_obj.paginator.num_pages }}">»</a>
+    {% endif %}
+  </div>
+
+  {% else %}
+  <div style="text-align:center; padding:48px; color:var(--subtle);">
+    <div style="font-size:40px; margin-bottom:12px;">📋</div>
+    <p>No predictions yet.</p>
+    <a href="{% url 'predict_disease' %}" class="btn btn-primary" style="margin-top:14px;">Make First Prediction</a>
+  </div>
+  {% endif %}
+</div>
+
+{% endblock %}

@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Register · BioMedNLP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:       #0D1B2A;
+  --card:     #112236;
+  --border:   #1E3350;
+  --accent1:  #00C9A7;
+  --accent2:  #FF6B6B;
+  --text:     #E8F4FD;
+  --subtle:   #8BA4BE;
+  --radius:   10px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Inter', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.login-container {
+  width: 100%;
+  max-width: 400px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 32px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+}
+.brand {
+  text-align: center;
+  margin-bottom: 28px;
+}
+.brand h1 {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 24px;
+  color: var(--accent1);
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+.brand p {
+  font-size: 13px;
+  color: var(--subtle);
+}
+.form-group {
+  margin-bottom: 18px;
+}
+label {
+  display: block;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: var(--subtle);
+  margin-bottom: 6px;
+}
+input {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  color: var(--text);
+  padding: 11px 14px;
+  font-size: 14px;
+  outline: none;
+  transition: border-color .15s;
+}
+input:focus {
+  border-color: var(--accent1);
+}
+.btn {
+  width: 100%;
+  padding: 12px;
+  background: var(--accent1);
+  color: var(--bg);
+  border: none;
+  border-radius: 7px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .15s;
+  margin-top: 10px;
+}
+.btn:hover {
+  background: #00b896;
+}
+.footer-text {
+  text-align: center;
+  font-size: 13px;
+  color: var(--subtle);
+  margin-top: 24px;
+}
+.footer-text a {
+  color: var(--accent1);
+  text-decoration: none;
+  font-weight: 500;
+}
+.footer-text a:hover {
+  text-decoration: underline;
+}
+.alert {
+  padding: 12px 14px;
+  background: rgba(255,107,107,0.1);
+  border: 1px solid rgba(255,107,107,0.25);
+  border-radius: 6px;
+  color: var(--accent2);
+  font-size: 13px;
+  margin-bottom: 20px;
+  text-align: center;
+}
+</style>
+</head>
+<body>
+
+<div class="login-container">
+  <div class="brand">
+    <h1>🧬 BioMed NLP</h1>
+    <p>Create Clinician Account</p>
+  </div>
+
+  {% if messages %}
+    {% for msg in messages %}
+      <div class="alert">
+        {{ msg }}
+      </div>
+    {% endfor %}
+  {% endif %}
+
+  <form method="post">
+    {% csrf_token %}
+    <div class="form-group">
+      <label for="username">Username</label>
+      <input type="text" id="username" name="username" required autocomplete="username">
+    </div>
+
+    <div class="form-group">
+      <label for="email">Email Address</label>
+      <input type="email" id="email" name="email" autocomplete="email">
+    </div>
+    
+    <div class="form-group">
+      <label for="password">Password</label>
+      <input type="password" id="password" name="password" required autocomplete="new-password">
+    </div>
+
+    <div class="form-group">
+      <label for="password_confirm">Confirm Password</label>
+      <input type="password" id="password_confirm" name="password_confirm" required autocomplete="new-password">
+    </div>
+
+    <button type="submit" class="btn">Register</button>
+  </form>
+
+  <div class="footer-text">
+    Already have an account? <a href="{% url 'login' %}">Sign In</a>
+  </div>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,105 @@
+{% extends 'core/base.html' %}
+{% block title %}Add Patient{% endblock %}
+{% block page_title %}Register New Patient{% endblock %}
+
+{% block content %}
+<div class="grid-2" style="gap:24px; align-items:start;">
+
+  <div class="card">
+    <div class="card-title">Demographics & Diagnoses</div>
+    <form method="post">
+      {% csrf_token %}
+
+      <div class="form-group">
+        <label>Patient ID (Unique)</label>
+        <input type="text" name="patient_id" placeholder="e.g. P059281" required>
+      </div>
+
+      <div class="grid-2" style="gap:16px;">
+        <div class="form-group">
+          <label>Age</label>
+          <input type="number" name="age" min="1" max="120" value="45" required>
+        </div>
+        <div class="form-group">
+          <label>Gender</label>
+          <select name="gender">
+            <option>Male</option>
+            <option>Female</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid-2" style="gap:16px;">
+        <div class="form-group">
+          <label>Disease Diagnosis</label>
+          <select name="disease">
+            <option>Diabetes</option>
+            <option>Heart Disease</option>
+            <option>Hypertension</option>
+            <option>Stroke</option>
+            <option>Kidney Disease</option>
+            <option>Lung Cancer</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Smoking Status</label>
+          <select name="smoking">
+            <option>No</option>
+            <option>Yes</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Prescribed Medication</label>
+        <input type="text" name="medication" placeholder="e.g. Metformin, Lisinopril">
+      </div>
+
+      <hr class="divider">
+      <div class="card-title">Initial Vitals & Clinical Record</div>
+
+      <div class="grid-3" style="gap:16px;">
+        <div class="form-group">
+          <label>Blood Pressure (mmHg)</label>
+          <input type="number" name="blood_pressure" min="50" max="250" value="120" required>
+        </div>
+        <div class="form-group">
+          <label>Glucose (mg/dL)</label>
+          <input type="number" name="glucose" min="50" max="500" value="100" required>
+        </div>
+        <div class="form-group">
+          <label>Cholesterol (mg/dL)</label>
+          <input type="number" name="cholesterol" min="50" max="500" value="190" required>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Symptoms Description</label>
+        <textarea name="symptoms_text" rows="3" placeholder="Describe symptoms (e.g., fatigue, frequent urination, chest pain)" required></textarea>
+      </div>
+
+      <div class="form-group">
+        <label>Clinical Notes / Diagnosis Text</label>
+        <textarea name="diagnosis_text" rows="2" placeholder="Additional doctor notes or specific lab diagnoses"></textarea>
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="margin-top:10px;">💾 Save Patient Profile</button>
+      <a href="{% url 'patients' %}" class="btn btn-outline" style="margin-left:10px;">Cancel</a>
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="card-title">System Information</div>
+    <p class="text-subtle" style="font-size:13px; line-height:1.7; margin-bottom:16px;">
+      This form registers a new patient to the MySQL/SQLite database system. Under the hood, the system separates demographic data from clinical event data to ensure robust data modeling.
+    </p>
+    <ul style="font-size:13px; color:var(--subtle); line-height:2; padding-left:18px;">
+      <li><strong>Patient ID</strong> must be a unique alpha-numeric string.</li>
+      <li>Saving a profile automatically initializes their first <strong>Clinical Record</strong> snapshot.</li>
+      <li>This snapshot contains numerical parameters used by ML models for disease prediction.</li>
+      <li>You can update patient vitals at any time to record a history of clinic visits.</li>
+    </ul>
+  </div>
+
+</div>
+{% endblock %}

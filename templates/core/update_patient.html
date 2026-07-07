@@ -1,0 +1,97 @@
+{% extends 'core/base.html' %}
+{% block title %}Update Patient{% endblock %}
+{% block page_title %}Update Patient: {{ patient.patient_id }}{% endblock %}
+
+{% block content %}
+<div class="grid-2" style="gap:24px; align-items:start;">
+
+  <div class="card">
+    <div class="card-title">Demographics & Diagnoses</div>
+    <form method="post">
+      {% csrf_token %}
+
+      <div class="grid-2" style="gap:16px;">
+        <div class="form-group">
+          <label>Age</label>
+          <input type="number" name="age" min="1" max="120" value="{{ patient.age }}" required>
+        </div>
+        <div class="form-group">
+          <label>Gender</label>
+          <select name="gender">
+            <option {% if patient.gender == 'Male' %}selected{% endif %}>Male</option>
+            <option {% if patient.gender == 'Female' %}selected{% endif %}>Female</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid-2" style="gap:16px;">
+        <div class="form-group">
+          <label>Disease Diagnosis</label>
+          <select name="disease">
+            <option {% if patient.disease == 'Diabetes' %}selected{% endif %}>Diabetes</option>
+            <option {% if patient.disease == 'Heart Disease' %}selected{% endif %}>Heart Disease</option>
+            <option {% if patient.disease == 'Hypertension' %}selected{% endif %}>Hypertension</option>
+            <option {% if patient.disease == 'Stroke' %}selected{% endif %}>Stroke</option>
+            <option {% if patient.disease == 'Kidney Disease' %}selected{% endif %}>Kidney Disease</option>
+            <option {% if patient.disease == 'Lung Cancer' %}selected{% endif %}>Lung Cancer</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Smoking Status</label>
+          <select name="smoking">
+            <option {% if patient.smoking == 'No' %}selected{% endif %}>No</option>
+            <option {% if patient.smoking == 'Yes' %}selected{% endif %}>Yes</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Prescribed Medication</label>
+        <input type="text" name="medication" value="{{ patient.medication }}" placeholder="e.g. Metformin, Lisinopril">
+      </div>
+
+      <hr class="divider">
+      <div class="card-title">New Vitals & Clinical Record</div>
+
+      <div class="grid-3" style="gap:16px;">
+        <div class="form-group">
+          <label>Blood Pressure (mmHg)</label>
+          <input type="number" name="blood_pressure" min="50" max="250" value="{{ record.blood_pressure|default:120 }}" required>
+        </div>
+        <div class="form-group">
+          <label>Glucose (mg/dL)</label>
+          <input type="number" name="glucose" min="50" max="500" value="{{ record.glucose|default:100 }}" required>
+        </div>
+        <div class="form-group">
+          <label>Cholesterol (mg/dL)</label>
+          <input type="number" name="cholesterol" min="50" max="500" value="{{ record.cholesterol|default:190 }}" required>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Symptoms Description</label>
+        <textarea name="symptoms_text" rows="3" placeholder="Describe symptoms..." required>{{ record.symptoms_text }}</textarea>
+      </div>
+
+      <div class="form-group">
+        <label>Clinical Notes / Diagnosis Text</label>
+        <textarea name="diagnosis_text" rows="2" placeholder="Additional doctor notes...">{{ record.diagnosis_text }}</textarea>
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="margin-top:10px;">💾 Update Profile</button>
+      <a href="{% url 'patient_detail' patient.pk %}" class="btn btn-outline" style="margin-left:10px;">Cancel</a>
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Clinical History Policy</div>
+    <p class="text-subtle" style="font-size:13px; line-height:1.7;">
+      Updating patient demographics (e.g. diagnosed disease or medication) updates the master patient directory records.
+    </p>
+    <p class="text-subtle" style="font-size:13px; line-height:1.7; margin-top:12px;">
+      However, clinical parameters (BP, glucose, cholesterol, symptoms text) represent a single checkout visit. Saving this update will create a <strong>new entry in the Clinical Records Table</strong>, preserving the patient's diagnostic history logs.
+    </p>
+  </div>
+
+</div>
+{% endblock %}

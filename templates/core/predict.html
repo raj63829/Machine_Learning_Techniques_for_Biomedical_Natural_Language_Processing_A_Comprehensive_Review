@@ -1,0 +1,266 @@
+{% extends 'core/base.html' %}
+{% block title %}Predict Disease{% endblock %}
+{% block page_title %}Disease Prediction{% endblock %}
+
+{% block content %}
+
+{% if not trained %}
+<div class="training-banner">
+  <span style="font-size:24px">⚠️</span>
+  <div>
+    <strong>No trained model available.</strong>
+    <span class="text-subtle" style="margin-left:8px;">Please train the models first before making predictions.</span>
+  </div>
+  <a href="{% url 'train_models' %}" class="btn btn-primary btn-sm" style="margin-left:auto">Train Now →</a>
+</div>
+{% endif %}
+
+{% if result %}
+<!-- RESULT PANEL -->
+<div class="result-hero">
+  <div style="font-size:13px; color:var(--subtle); text-transform:uppercase; letter-spacing:.08em; margin-bottom:4px;">Predicted Diagnosis</div>
+  <div class="result-disease">{{ disease }}</div>
+  <div class="result-conf">Confidence: <strong style="color:var(--accent4);">{{ confidence }}%</strong> &nbsp;·&nbsp; Model: <strong>{{ model_name }}</strong></div>
+</div>
+
+<div class="grid-2" style="gap:20px; margin-bottom:24px;">
+
+  <!-- probability breakdown -->
+  <div class="card">
+    <div class="card-title">Probability Breakdown</div>
+    {% for d, prob in all_probs.items %}
+    <div class="prob-row">
+      <span class="prob-label" style="{% if d == disease %}color:var(--accent1); font-weight:600;{% endif %}">
+        {% if d == disease %}▶ {% endif %}{{ d }}
+      </span>
+      <div class="prob-bar-wrap">
+        <div class="prob-bar" style="width:{{ prob }}%; background:{% if d == disease %}var(--accent1){% else %}var(--border){% endif %};"></div>
+      </div>
+      <span class="prob-val">{{ prob }}%</span>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- patient summary -->
+  <div class="card">
+    <div class="card-title">Input Summary</div>
+    <table>
+      <tbody>
+        <tr><td class="text-subtle">Age</td><td>{{ form_data.age }}</td></tr>
+        <tr><td class="text-subtle">Gender</td><td>{{ form_data.gender }}</td></tr>
+        <tr><td class="text-subtle">Smoking</td><td>{{ form_data.smoking }}</td></tr>
+        <tr><td class="text-subtle">Blood Pressure</td><td>{{ form_data.blood_pressure }} mmHg</td></tr>
+        <tr><td class="text-subtle">Glucose</td><td>{{ form_data.glucose }} mg/dL</td></tr>
+        <tr><td class="text-subtle">Cholesterol</td><td>{{ form_data.cholesterol }} mg/dL</td></tr>
+        <tr><td class="text-subtle">Symptoms</td><td style="max-width:200px; word-break:break-word;">{{ form_data.symptoms_text }}</td></tr>
+      </tbody>
+    </table>
+
+    <hr class="divider">
+
+    <!-- common medications hint -->
+    <div class="card-title">Typical Medication Guidance</div>
+    <p class="text-subtle" style="font-size:12.5px; line-height:1.7;">
+      {% if disease == "Diabetes" %}Metformin, Insulin, Glipizide — consult an endocrinologist.
+      {% elif disease == "Heart Disease" %}Aspirin, Statins, Beta-blockers — consult a cardiologist.
+      {% elif disease == "Hypertension" %}ACE inhibitors, ARBs, Thiazide diuretics — consult a GP.
+      {% elif disease == "Stroke" %}Anticoagulants, Antiplatelets, Statins — emergency neurology referral.
+      {% elif disease == "Kidney Disease" %}ACE inhibitors, Phosphate binders, Erythropoietin — nephrology referral.
+      {% elif disease == "Lung Cancer" %}Chemotherapy, Immunotherapy, Targeted therapy — oncology referral.
+      {% else %}Consult a specialist for proper diagnosis and treatment.{% endif %}
+    </p>
+    <p class="text-subtle" style="font-size:11px; margin-top:8px;">⚠️ This is a research demo only. Not a substitute for medical advice.</p>
+  </div>
+
+</div>
+
+<a href="{% url 'predict_disease' %}" class="btn btn-primary">🔬 New Prediction</a>
+<a href="{% url 'download_prediction_pdf' prediction_id %}" class="btn btn-outline" style="margin-left:10px; border-color: var(--accent1); color: var(--accent1);">📄 Download PDF Report</a>
+<a href="{% url 'prediction_history' %}" class="btn btn-outline" style="margin-left:10px;">📋 View History</a>
+
+{% else %}
+<!-- INPUT FORM -->
+<div class="grid-2" style="gap:24px; align-items:start;">
+
+  <div class="card">
+    <div class="card-title">Patient Clinical Data</div>
+    <form method="post">
+      {% csrf_token %}
+
+      <div class="form-group">
+        <label>Associate with Patient (Optional)</label>
+        <select name="patient_id" onchange="autoFillPatient(this)">
+          <option value="">-- Guest / Walk-in Patient --</option>
+          {% for p in patients %}
+            <option value="{{ p.patient_id }}" data-age="{{ p.age }}" data-gender="{{ p.gender }}" data-smoking="{{ p.smoking }}" data-bp="{{ p.clinical_records.first.blood_pressure }}" data-glucose="{{ p.clinical_records.first.glucose }}" data-chol="{{ p.clinical_records.first.cholesterol }}">
+              {{ p.patient_id }} ({{ p.disease }})
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="grid-2" style="gap:16px;">
+        <div class="form-group">
+          <label>Age</label>
+          <input type="number" name="age" min="1" max="120" value="55" required>
+        </div>
+        <div class="form-group">
+          <label>Gender</label>
+          <select name="gender">
+            <option>Male</option>
+            <option>Female</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid-2" style="gap:16px;">
+        <div class="form-group">
+          <label>Blood Pressure (mmHg)</label>
+          <input type="number" name="blood_pressure" min="60" max="250" value="130" required>
+        </div>
+        <div class="form-group">
+          <label>Glucose (mg/dL)</label>
+          <input type="number" name="glucose" min="50" max="500" value="110" required>
+        </div>
+      </div>
+
+      <div class="grid-2" style="gap:16px;">
+        <div class="form-group">
+          <label>Cholesterol (mg/dL)</label>
+          <input type="number" name="cholesterol" min="100" max="400" value="200" required>
+        </div>
+        <div class="form-group">
+          <label>Smoking</label>
+          <select name="smoking">
+            <option>No</option>
+            <option>Yes</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Symptoms Description</label>
+        <textarea name="symptoms_text" rows="4"
+          placeholder="e.g. excessive thirst frequent urination fatigue blurred vision"
+          required>excessive thirst frequent urination fatigue</textarea>
+      </div>
+
+      <div class="form-group">
+        <label>Model</label>
+        <select name="model_name">
+          {% for m in model_names %}
+          <option value="{{ m }}">{{ m }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <button type="submit" class="btn btn-primary" {% if not trained %}disabled{% endif %}>
+        🔬 Predict Disease
+      </button>
+    </form>
+  </div>
+
+  <!-- quick examples -->
+  <div class="card">
+    <div class="card-title">Example Profiles</div>
+    <p class="text-subtle" style="font-size:12.5px; margin-bottom:16px;">Click to auto-fill the form with a typical clinical case.</p>
+
+    {% for ex in examples %}
+    <div onclick="fillForm({{ ex|safe }})"
+         style="padding:14px; background:var(--card2); border-radius:8px; margin-bottom:10px; cursor:pointer; border:1px solid var(--border); transition:border-color .15s;"
+         onmouseover="this.style.borderColor='var(--accent1)'" onmouseout="this.style.borderColor='var(--border)'">
+      <div style="font-weight:600; font-size:13.5px; margin-bottom:4px;">{{ ex.label }}</div>
+      <div class="text-subtle" style="font-size:12px;">{{ ex.symptoms_text|truncatechars:60 }}</div>
+    </div>
+    {% empty %}
+    <div onclick="fillExample('diabetes')" style="padding:14px; background:var(--card2); border-radius:8px; margin-bottom:10px; cursor:pointer; border:1px solid var(--border);" onmouseover="this.style.borderColor='var(--accent1)'" onmouseout="this.style.borderColor='var(--border)'">
+      <div style="font-weight:600; font-size:13.5px;">🩺 Diabetic Profile</div>
+      <div class="text-subtle" style="font-size:12px;">Age 58 · Glucose 210 · excessive thirst, frequent urination</div>
+    </div>
+    <div onclick="fillExample('heart')" style="padding:14px; background:var(--card2); border-radius:8px; margin-bottom:10px; cursor:pointer; border:1px solid var(--border);" onmouseover="this.style.borderColor='var(--accent1)'" onmouseout="this.style.borderColor='var(--border)'">
+      <div style="font-weight:600; font-size:13.5px;">❤️ Cardiac Profile</div>
+      <div class="text-subtle" style="font-size:12px;">Age 65 · BP 160 · chest pain, shortness of breath</div>
+    </div>
+    <div onclick="fillExample('lung')" style="padding:14px; background:var(--card2); border-radius:8px; margin-bottom:10px; cursor:pointer; border:1px solid var(--border);" onmouseover="this.style.borderColor='var(--accent1)'" onmouseout="this.style.borderColor='var(--border)'">
+      <div style="font-weight:600; font-size:13.5px;">🫁 Pulmonary Profile</div>
+      <div class="text-subtle" style="font-size:12px;">Age 62 · Smoking:Yes · persistent cough, weight loss</div>
+    </div>
+    {% endfor %}
+
+    <hr class="divider">
+    <div class="card-title">How it works</div>
+    <ol style="font-size:13px; color:var(--subtle); line-height:2; padding-left:18px;">
+      <li>Enter patient vitals and symptom description</li>
+      <li>TF-IDF extracts text features from symptoms</li>
+      <li>Combined with numeric features (age, BP, etc.)</li>
+      <li>Selected ML model predicts disease probability</li>
+      <li>Top prediction + full probability breakdown shown</li>
+    </ol>
+  </div>
+
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function fillExample(type) {
+  const examples = {
+    diabetes: { age: 58, gender: 'Male', bp: 125, glucose: 210, chol: 185, smoking: 'No',
+      symptoms: 'excessive thirst frequent urination fatigue blurred vision unexplained weight loss' },
+    heart: { age: 65, gender: 'Male', bp: 160, glucose: 95, chol: 250, smoking: 'Yes',
+      symptoms: 'chest pain shortness of breath palpitations dizziness fatigue arm pain' },
+    lung: { age: 62, gender: 'Male', bp: 115, glucose: 90, chol: 175, smoking: 'Yes',
+      symptoms: 'persistent cough blood in sputum weight loss fatigue chest pain hoarseness' },
+  };
+  const e = examples[type];
+  if (!e) return;
+  document.querySelector('[name=age]').value = e.age;
+  document.querySelector('[name=gender]').value = e.gender;
+  document.querySelector('[name=blood_pressure]').value = e.bp;
+  document.querySelector('[name=glucose]').value = e.glucose;
+  document.querySelector('[name=cholesterol]').value = e.chol;
+  document.querySelector('[name=smoking]').value = e.smoking;
+  document.querySelector('[name=symptoms_text]').value = e.symptoms;
+  document.querySelector('[name=patient_id]').value = '';
+}
+
+function fillForm(data) {
+  if (data.age) document.querySelector('[name=age]').value = data.age;
+  if (data.gender) document.querySelector('[name=gender]').value = data.gender;
+  if (data.blood_pressure) document.querySelector('[name=blood_pressure]').value = data.blood_pressure;
+  if (data.glucose) document.querySelector('[name=glucose]').value = data.glucose;
+  if (data.cholesterol) document.querySelector('[name=cholesterol]').value = data.cholesterol;
+  if (data.smoking) document.querySelector('[name=smoking]').value = data.smoking;
+  if (data.symptoms_text) document.querySelector('[name=symptoms_text]').value = data.symptoms_text;
+  document.querySelector('[name=patient_id]').value = '';
+}
+
+function autoFillPatient(select) {
+  const opt = select.options[select.selectedIndex];
+  if (!opt.value) return;
+
+  document.querySelector('[name=age]').value = opt.getAttribute('data-age') || '55';
+  document.querySelector('[name=gender]').value = opt.getAttribute('data-gender') || 'Male';
+  document.querySelector('[name=smoking]').value = opt.getAttribute('data-smoking') || 'No';
+
+  const bp = opt.getAttribute('data-bp');
+  const gluc = opt.getAttribute('data-glucose');
+  const chol = opt.getAttribute('data-chol');
+
+  if (bp && bp !== 'None') document.querySelector('[name=blood_pressure]').value = bp;
+  if (gluc && gluc !== 'None') document.querySelector('[name=glucose]').value = gluc;
+  if (chol && chol !== 'None') document.querySelector('[name=cholesterol]').value = chol;
+}
+
+// On load check for session symptoms
+window.addEventListener('DOMContentLoaded', () => {
+  const extracted = sessionStorage.getItem("nlp_extracted_symptoms");
+  if (extracted) {
+    document.querySelector('[name=symptoms_text]').value = extracted;
+    sessionStorage.removeItem("nlp_extracted_symptoms");
+  }
+});
+</script>
+{% endblock %}

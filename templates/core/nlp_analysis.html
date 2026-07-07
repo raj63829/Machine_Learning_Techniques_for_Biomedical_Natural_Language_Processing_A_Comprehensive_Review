@@ -1,0 +1,111 @@
+{% extends 'core/base.html' %}
+{% block title %}NLP Notes Analysis{% endblock %}
+{% block page_title %}Clinical Text NLP Analysis (SpaCy){% endblock %}
+
+{% block content %}
+<div class="grid-2" style="gap:24px; align-items:start;">
+
+  <!-- Clinical Notes Input -->
+  <div class="card">
+    <div class="card-title">Input Clinical Notes / Notes Upload</div>
+    <form method="post" style="margin-top:10px;">
+      {% csrf_token %}
+      <div class="form-group">
+        <label>Enter Free-Text Doctor Notes</label>
+        <textarea name="notes" rows="6" placeholder="Type doctor note here. e.g. Patient is a 58-year old showing excessive thirst, frequent urination, and fatigue. Vitals show mild hypertension." required>{{ text }}</textarea>
+      </div>
+      <button type="submit" class="btn btn-primary">🔍 Extract Entities & Analyze</button>
+    </form>
+    
+    <hr class="divider">
+    <div class="card-title">Quick Test Prompts</div>
+    <p class="text-subtle" style="font-size:12.5px; margin-bottom:12px;">Click one of these sample patient statements to populate the notes area above.</p>
+    <div style="display:flex; flex-direction:column; gap:8px;">
+      <div class="card-sm" style="background:var(--card2); border-radius:6px; cursor:pointer; font-size:12px; border:1px solid var(--border);" onclick="populateNotes(this)">
+        "Patient came in complaining of persistent cough, chest pain, and recent unexplained weight loss. Suggesting screening for lung cancer."
+      </div>
+      <div class="card-sm" style="background:var(--card2); border-radius:6px; cursor:pointer; font-size:12px; border:1px solid var(--border);" onclick="populateNotes(this)">
+        "The patient is experiencing sudden weakness in their left arm and leg, with severe speech difficulty and dizziness. Suspect stroke."
+      </div>
+      <div class="card-sm" style="background:var(--card2); border-radius:6px; cursor:pointer; font-size:12px; border:1px solid var(--border);" onclick="populateNotes(this)">
+        "Checkup reveals swelling in the lower limbs, persistent fatigue, and recurrent nausea. Checking for signs of kidney disease."
+      </div>
+    </div>
+  </div>
+
+  <!-- Clinical Notes Output -->
+  <div class="card">
+    <div class="card-title">Extracted Clinical Entities</div>
+    
+    {% if highlighted %}
+      <div style="background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:20px; line-height:1.8; margin-bottom:20px; font-size:14.5px;">
+        {{ highlighted|safe }}
+      </div>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:20px;">
+        <!-- Symptoms -->
+        <div style="background:var(--card2); border:1px solid var(--border); border-radius:8px; padding:16px;">
+          <h4 style="font-size:11px; text-transform:uppercase; color:var(--subtle); margin-bottom:10px; letter-spacing:.05em;">Symptoms Detected</h4>
+          {% if symptoms %}
+            <div style="display:flex; flex-wrap:wrap; gap:6px;">
+              {% for s in symptoms %}
+                <span class="badge badge-yellow" style="font-size:12px;">{{ s|title }}</span>
+              {% endfor %}
+            </div>
+          {% else %}
+            <span class="text-subtle" style="font-size:13px; font-style:italic;">None identified</span>
+          {% endif %}
+        </div>
+
+        <!-- Diseases -->
+        <div style="background:var(--card2); border:1px solid var(--border); border-radius:8px; padding:16px;">
+          <h4 style="font-size:11px; text-transform:uppercase; color:var(--subtle); margin-bottom:10px; letter-spacing:.05em;">Diseases Mentioned</h4>
+          {% if diseases %}
+            <div style="display:flex; flex-wrap:wrap; gap:6px;">
+              {% for d in diseases %}
+                <span class="badge badge-blue" style="font-size:12px;">{{ d }}</span>
+              {% endfor %}
+            </div>
+          {% else %}
+            <span class="text-subtle" style="font-size:13px; font-style:italic;">None identified</span>
+          {% endif %}
+        </div>
+      </div>
+
+      <div style="background:linear-gradient(135deg, rgba(0,201,167,.06), rgba(0,201,167,.01)); border:1px solid rgba(0,201,167,.2); border-radius:8px; padding:16px; text-align:center;">
+        <h4 style="font-size:13.5px; font-weight:600; margin-bottom:6px;">Run Machine Learning Prediction</h4>
+        <p class="text-subtle" style="font-size:12px; margin-bottom:12px;">Pre-populate the prediction engine with these extracted symptoms.</p>
+        <button onclick="runPredictionFlow()" class="btn btn-primary btn-sm">🔬 Proceed to Disease Prediction</button>
+      </div>
+
+    {% else %}
+      <div style="text-align:center; padding:48px; color:var(--subtle);">
+        <div style="font-size:40px; margin-bottom:12px;">📝</div>
+        <p>No notes analyzed yet.</p>
+        <p style="font-size:12.5px; margin-top:8px;">Enter clinician notes on the left and click "Extract Entities" to run the SpaCy parser.</p>
+      </div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function populateNotes(el) {
+  const txt = el.innerText.replace(/"/g, '').trim();
+  document.querySelector('textarea[name=notes]').value = txt;
+}
+
+function runPredictionFlow() {
+  const symptoms = [];
+  {% for s in symptoms %}
+    symptoms.push("{{ s }}");
+  {% endfor %}
+  
+  // Save symptoms to session storage and redirect to prediction form
+  sessionStorage.setItem("nlp_extracted_symptoms", symptoms.join(" "));
+  window.location.href = "{% url 'predict_disease' %}";
+}
+</script>
+{% endblock %}

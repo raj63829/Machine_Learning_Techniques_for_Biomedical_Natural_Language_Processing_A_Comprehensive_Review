@@ -1,0 +1,149 @@
+{% extends 'core/base.html' %}
+{% block title %}Train Models{% endblock %}
+{% block page_title %}Train Models{% endblock %}
+
+{% block content %}
+
+<div class="grid-2" style="gap:24px; margin-bottom:28px;">
+  <div class="card">
+    <div class="card-title">Training Pipeline</div>
+    <p style="font-size:13.5px; color:var(--subtle); line-height:1.7; margin-bottom:20px;">
+      Trains three classifiers on the 50,000-record EHR dataset using combined TF-IDF text features
+      (symptoms + diagnosis) and numeric features (age, BP, glucose, cholesterol). A 15,000-sample
+      stratified subset is used for speed; the full pipeline takes ~60 seconds.
+    </p>
+
+    <div style="display:flex; flex-direction:column; gap:10px; margin-bottom:24px; font-size:13px;">
+      {% for step, desc in steps %}
+      <div style="display:flex; gap:12px; align-items:flex-start;">
+        <span style="color:var(--accent1); font-weight:700; width:20px; flex-shrink:0;">{{ forloop.counter }}</span>
+        <div><strong>{{ step }}</strong> <span class="text-subtle">— {{ desc }}</span></div>
+      </div>
+      {% empty %}
+      <div style="display:flex; gap:12px;"><span style="color:var(--accent1); font-weight:700;">1</span><div><strong>Load & Clean Data</strong> <span class="text-subtle">— lowercase, regex strip</span></div></div>
+      <div style="display:flex; gap:12px;"><span style="color:var(--accent1); font-weight:700;">2</span><div><strong>TF-IDF Vectorise</strong> <span class="text-subtle">— 500 bigram features</span></div></div>
+      <div style="display:flex; gap:12px;"><span style="color:var(--accent1); font-weight:700;">3</span><div><strong>Combine Features</strong> <span class="text-subtle">— text + numeric → sparse matrix</span></div></div>
+      <div style="display:flex; gap:12px;"><span style="color:var(--accent1); font-weight:700;">4</span><div><strong>80/20 Split</strong> <span class="text-subtle">— stratified train/test</span></div></div>
+      <div style="display:flex; gap:12px;"><span style="color:var(--accent1); font-weight:700;">5</span><div><strong>Fit 3 Models</strong> <span class="text-subtle">— RF, GBM, SVM</span></div></div>
+      <div style="display:flex; gap:12px;"><span style="color:var(--accent1); font-weight:700;">6</span><div><strong>Evaluate & Save</strong> <span class="text-subtle">— metrics + .pkl artefacts</span></div></div>
+      {% endfor %}
+    </div>
+
+    {% if not trained %}
+    <form method="post">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-primary" id="trainBtn">
+        ⚙️ Start Training
+      </button>
+    </form>
+    {% else %}
+    <div style="display:flex; gap:12px; flex-wrap:wrap;">
+      <form method="post">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-outline">🔄 Retrain All</button>
+      </form>
+      <a href="{% url 'model_comparison' %}" class="btn btn-primary">📈 Compare Models →</a>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Status panel -->
+  <div class="card" id="statusPanel">
+    <div class="card-title">Training Status</div>
+
+    {% if train_status.running %}
+    <div style="text-align:center; padding:32px;">
+      <div class="spinner" style="margin:0 auto 16px;"></div>
+      <p style="color:var(--accent3); font-weight:600;">Training in progress…</p>
+      <p class="text-subtle" style="font-size:13px; margin-top:6px;">This takes ~60 seconds. The page will update automatically.</p>
+    </div>
+    {% elif train_status.error %}
+    <div class="alert alert-error">⚠️ {{ train_status.error }}</div>
+    {% elif trained %}
+    <div style="text-align:center; padding:16px 0;">
+      <div style="font-size:40px; margin-bottom:8px;">✅</div>
+      <p style="font-weight:600; color:var(--accent4);">Models trained successfully</p>
+    </div>
+
+    {% if db_results %}
+    <div style="margin-top:16px;">
+      {% for r in db_results %}
+      <div style="padding:12px 0; border-bottom:1px solid var(--border);">
+        <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+          <span style="font-weight:600; font-size:13.5px;">{{ r.model_name }}</span>
+          <span class="badge badge-blue">Acc {{ r.accuracy|floatformat:3 }}</span>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; font-size:12px; color:var(--subtle);">
+          <span>F1: <strong style="color:var(--text);">{{ r.f1_score|floatformat:3 }}</strong></span>
+          <span>Train: <strong style="color:var(--text);">{{ r.training_samples }}</strong></span>
+          <span>Test: <strong style="color:var(--text);">{{ r.test_samples }}</strong></span>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% else %}
+    <div style="text-align:center; padding:32px; color:var(--subtle);">
+      <div style="font-size:40px; margin-bottom:8px;">🤖</div>
+      Ready to train. Click the button to begin.
+    </div>
+    {% endif %}
+  </div>
+
+</div>
+
+<!-- Detailed metrics table (if trained) -->
+{% if metrics %}
+<div class="card">
+  <div class="card-title">Detailed Evaluation Metrics</div>
+  <table>
+    <thead>
+      <tr>
+        <th>Model</th>
+        <th>Accuracy</th>
+        <th>Precision (W)</th>
+        <th>Recall (W)</th>
+        <th>F1-Score (W)</th>
+        <th>Train Size</th>
+        <th>Test Size</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for name, m in metrics.items %}
+      <tr>
+        <td><strong>{{ name }}</strong></td>
+        <td><span class="text-accent1">{{ m.accuracy|floatformat:4 }}</span></td>
+        <td>{{ m.precision|floatformat:4 }}</td>
+        <td>{{ m.recall|floatformat:4 }}</td>
+        <td><strong class="text-accent3">{{ m.f1|floatformat:4 }}</strong></td>
+        <td class="text-subtle">{{ m.train_size }}</td>
+        <td class="text-subtle">{{ m.test_size }}</td>
+        <td>
+          <a href="{% url 'model_detail' name %}" class="btn btn-outline btn-sm">View →</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+{% if train_status.running %}
+// Poll until training finishes
+const poll = setInterval(async () => {
+  const r = await fetch('/api/train-status/');
+  const s = await r.json();
+  if (!s.running) {
+    clearInterval(poll);
+    location.reload();
+  }
+}, 3000);
+{% endif %}
+</script>
+{% endblock %}

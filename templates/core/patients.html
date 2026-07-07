@@ -1,0 +1,85 @@
+{% extends 'core/base.html' %}
+{% block title %}Patients{% endblock %}
+{% block page_title %}Patient Records{% endblock %}
+
+{% block content %}
+
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:22px; flex-wrap: wrap; gap: 15px;">
+  <form method="get" style="display:flex; gap:10px; flex:1; max-width:450px;">
+    <input type="text" name="q" placeholder="Search by ID, disease, or medication..." value="{{ q }}" style="padding: 8px 12px; font-size: 13.5px;">
+    <button type="submit" class="btn btn-outline btn-sm">Search</button>
+    {% if q %}
+      <a href="{% url 'patients' %}" class="btn btn-outline btn-sm" style="padding: 8px 12px; display: flex; align-items: center;">Clear</a>
+    {% endif %}
+  </form>
+  <a href="{% url 'add_patient' %}" class="btn btn-primary btn-sm">+ Add New Patient</a>
+</div>
+
+<div class="card">
+  {% if page_obj.object_list %}
+  <table>
+    <thead>
+      <tr>
+        <th>Patient ID</th>
+        <th>Age</th>
+        <th>Gender</th>
+        <th>Disease</th>
+        <th>Medication</th>
+        <th>BP (mmHg)</th>
+        <th>Glucose (mg/dL)</th>
+        <th>Cholesterol (mg/dL)</th>
+        <th>Smoking</th>
+        <th style="text-align:right;">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for p in page_obj %}
+      <tr>
+        <td class="text-subtle" style="font-family:monospace; font-size:12px; font-weight: 600;">{{ p.patient_id }}</td>
+        <td>{{ p.age }}</td>
+        <td>{{ p.gender }}</td>
+        <td><span class="badge badge-blue">{{ p.disease }}</span></td>
+        <td style="font-size:12.5px;">{{ p.medication|default:"-" }}</td>
+        <td>{{ p.clinical_records.first.blood_pressure|default:"-" }}</td>
+        <td>{{ p.clinical_records.first.glucose|default:"-" }}</td>
+        <td>{{ p.clinical_records.first.cholesterol|default:"-" }}</td>
+        <td>
+          {% if p.smoking == 'Yes' %}
+            <span class="badge badge-red">Yes</span>
+          {% else %}
+            <span class="badge badge-green">No</span>
+          {% endif %}
+        </td>
+        <td style="text-align:right; white-space:nowrap;">
+          <a href="{% url 'patient_detail' p.pk %}" class="btn btn-outline btn-sm" style="padding: 4px 8px; font-size: 11px;">View</a>
+          <a href="{% url 'update_patient' p.pk %}" class="btn btn-outline btn-sm" style="padding: 4px 8px; font-size: 11px; border-color: var(--accent3); color: var(--accent3);">Edit</a>
+          <a href="{% url 'delete_patient' p.pk %}" class="btn btn-danger btn-sm" style="padding: 4px 8px; font-size: 11px; background: rgba(255,107,107,0.15); color: var(--accent2);" onclick="return confirm('Are you sure you want to delete patient {{ p.patient_id }}?');">Delete</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <div class="pagination">
+    {% if page_obj.has_previous %}
+      <a href="?page=1{% if q %}&q={{ q }}{% endif %}">«</a>
+      <a href="?page={{ page_obj.previous_page_number }}{% if q %}&q={{ q }}{% endif %}">‹</a>
+    {% endif %}
+    <span class="current">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}
+      <a href="?page={{ page_obj.next_page_number }}{% if q %}&q={{ q }}{% endif %}">›</a>
+      <a href="?page={{ page_obj.paginator.num_pages }}{% if q %}&q={{ q }}{% endif %}">»</a>
+    {% endif %}
+  </div>
+
+  {% else %}
+  <div style="text-align:center; padding:48px; color:var(--subtle);">
+    <div style="font-size:40px; margin-bottom:12px;">👥</div>
+    <p>No patient records found.</p>
+    <p style="font-size:13px; margin-top:8px;">Try a different search query or click "+ Add New Patient".</p>
+  </div>
+  {% endif %}
+</div>
+
+
+{% endblock %}

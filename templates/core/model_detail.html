@@ -1,0 +1,112 @@
+{% extends 'core/base.html' %}
+{% block title %}{{ model_name }}{% endblock %}
+{% block page_title %}{{ model_name }}{% endblock %}
+
+{% block content %}
+
+<!-- tabs to switch between models -->
+<div class="model-tabs">
+  {% for name in all_metrics %}
+  <a href="{% url 'model_detail' name %}"
+     class="model-tab {% if name == model_name %}active{% endif %}">
+    {{ name }}
+  </a>
+  {% endfor %}
+</div>
+
+<!-- metric badges -->
+<div class="metric-row mb-4">
+  <div class="metric-badge">
+    <div class="name">Accuracy</div>
+    <div class="score text-accent1">{{ metrics.accuracy|floatformat:4 }}</div>
+  </div>
+  <div class="metric-badge">
+    <div class="name">Precision</div>
+    <div class="score text-accent3">{{ metrics.precision|floatformat:4 }}</div>
+  </div>
+  <div class="metric-badge">
+    <div class="name">Recall</div>
+    <div class="score text-accent4">{{ metrics.recall|floatformat:4 }}</div>
+  </div>
+  <div class="metric-badge">
+    <div class="name">F1-Score</div>
+    <div class="score text-accent2">{{ metrics.f1|floatformat:4 }}</div>
+  </div>
+</div>
+
+<div class="grid-2" style="gap:24px; align-items:start;">
+
+  <!-- Confusion Matrix -->
+  <div class="card">
+    <div class="card-title">Confusion Matrix</div>
+    <p class="text-subtle" style="font-size:12.5px; margin-bottom:14px;">
+      Each cell shows how many test samples were predicted as a given class.
+      The diagonal (dark red) indicates correct predictions.
+    </p>
+    <img src="{{ chart_cm }}" alt="Confusion Matrix" class="chart-img">
+    <div style="margin-top:14px; font-size:12.5px; color:var(--subtle);">
+      <strong style="color:var(--text);">Test samples:</strong> {{ metrics.test_size }} &nbsp;·&nbsp;
+      <strong style="color:var(--text);">Train samples:</strong> {{ metrics.train_size }}
+    </div>
+  </div>
+
+  <!-- Classification Report -->
+  <div class="card">
+    <div class="card-title">Per-Class Report</div>
+    <p class="text-subtle" style="font-size:12.5px; margin-bottom:14px;">
+      Precision, recall and F1 broken down by each disease class (weighted averages above).
+    </p>
+    <table>
+      <thead>
+        <tr>
+          <th>Class</th>
+          <th>Precision</th>
+          <th>Recall</th>
+          <th>F1</th>
+          <th>Support</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in report_rows %}
+        <tr>
+          <td>{{ row.name }}</td>
+          <td>{{ row.precision }}</td>
+          <td>{{ row.recall }}</td>
+          <td>{{ row.f1 }}</td>
+          <td class="text-subtle">{{ row.support }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <hr class="divider">
+
+    <!-- About model -->
+    <div class="card-title">About {{ model_name }}</div>
+    {% if model_name == "Random Forest" %}
+    <p class="text-subtle" style="font-size:13px; line-height:1.7;">
+      An ensemble of 200 decision trees (max_depth=20). Each tree is trained on a bootstrapped sample
+      with random feature subsets. Predictions are made by majority vote. Robust to overfitting and
+      handles mixed feature types (text + numeric) well.
+    </p>
+    {% elif model_name == "Gradient Boosting" %}
+    <p class="text-subtle" style="font-size:13px; line-height:1.7;">
+      Sequentially builds 150 shallow trees (max_depth=5), each correcting the errors of the previous.
+      Learning rate of 0.1 controls shrinkage. Often achieves highest accuracy but slower to train.
+    </p>
+    {% elif "SVM" in model_name %}
+    <p class="text-subtle" style="font-size:13px; line-height:1.7;">
+      Linear SVM wrapped in CalibratedClassifierCV to enable probability estimates. Effective in
+      high-dimensional TF-IDF spaces. Fast inference once trained.
+    </p>
+    {% endif %}
+  </div>
+
+</div>
+
+<div style="margin-top:20px; display:flex; gap:12px;">
+  <a href="{% url 'model_comparison' %}" class="btn btn-primary">📈 Compare All Models</a>
+  <a href="{% url 'predict_disease' %}" class="btn btn-outline">🔬 Predict Disease</a>
+</div>
+
+{% endblock %}

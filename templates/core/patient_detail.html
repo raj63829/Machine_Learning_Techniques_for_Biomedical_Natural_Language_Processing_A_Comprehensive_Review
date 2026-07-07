@@ -1,0 +1,118 @@
+{% extends 'core/base.html' %}
+{% block title %}Patient Details - {{ patient.patient_id }}{% endblock %}
+{% block page_title %}Patient Profile: {{ patient.patient_id }}{% endblock %}
+
+{% block content %}
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+  <div style="display:flex; gap:10px;">
+    <a href="{% url 'patients' %}" class="btn btn-outline btn-sm">← Back to Directory</a>
+    <a href="{% url 'update_patient' patient.pk %}" class="btn btn-outline btn-sm" style="border-color: var(--accent3); color: var(--accent3);">✏️ Edit Patient</a>
+    <a href="{% url 'delete_patient' patient.pk %}" class="btn btn-danger btn-sm" style="background: rgba(255,107,107,0.15); color: var(--accent2);" onclick="return confirm('Are you sure you want to delete patient {{ patient.patient_id }}?');">🗑️ Delete</a>
+  </div>
+  <a href="{% url 'download_patient_pdf' patient.pk %}" class="btn btn-primary btn-sm">📄 Download PDF Report</a>
+</div>
+
+<div class="grid-3" style="gap:24px; align-items:start; margin-bottom:28px;">
+  <!-- Demographics Card -->
+  <div class="card" style="grid-column: span 1;">
+    <div class="card-title">Demographics</div>
+    <table style="width:100%;">
+      <tbody>
+        <tr><td class="text-subtle">Age</td><td>{{ patient.age }} years</td></tr>
+        <tr><td class="text-subtle">Gender</td><td>{{ patient.gender }}</td></tr>
+        <tr><td class="text-subtle">Smoking</td><td>
+          {% if patient.smoking == 'Yes' %}<span class="badge badge-red">Yes</span>{% else %}<span class="badge badge-green">No</span>{% endif %}
+        </td></tr>
+        <tr><td class="text-subtle">Diagnosed</td><td><span class="badge badge-blue">{{ patient.disease }}</span></td></tr>
+        <tr><td class="text-subtle">Medication</td><td>{{ patient.medication|default:"None prescribed" }}</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Vitals Form (Upload clinical records) -->
+  <div class="card" style="grid-column: span 2;">
+    <div class="card-title">Upload Clinical Vitals & Notes</div>
+    <form method="post" style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:14px;">
+      {% csrf_token %}
+      <div class="form-group" style="margin-bottom:0;">
+        <label>BP (mmHg)</label>
+        <input type="number" name="blood_pressure" min="60" max="250" value="120" required>
+      </div>
+      <div class="form-group" style="margin-bottom:0;">
+        <label>Glucose (mg/dL)</label>
+        <input type="number" name="glucose" min="50" max="500" value="100" required>
+      </div>
+      <div class="form-group" style="margin-bottom:0;">
+        <label>Cholesterol (mg/dL)</label>
+        <input type="number" name="cholesterol" min="50" max="500" value="190" required>
+      </div>
+      <div class="form-group" style="grid-column: span 3; margin-bottom:0; margin-top:8px;">
+        <label>Symptoms Description</label>
+        <textarea name="symptoms_text" rows="2" placeholder="e.g. fatigue weight loss frequent urination" required></textarea>
+      </div>
+      <div class="form-group" style="grid-column: span 3; margin-bottom:0;">
+        <label>Diagnosis Notes</label>
+        <textarea name="diagnosis_text" rows="1" placeholder="Doctor's notes..."></textarea>
+      </div>
+      <div style="grid-column: span 3; display:flex; justify-content:flex-end; margin-top:10px;">
+        <button type="submit" class="btn btn-primary btn-sm">💾 Upload Clinical Record</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="grid-2" style="gap:24px; align-items:start;">
+  <!-- Clinical records log -->
+  <div class="card">
+    <div class="card-title">Clinical Notes & Records History</div>
+    {% if records %}
+      {% for r in records %}
+      <div style="background:var(--card2); border:1px solid var(--border); border-radius:8px; padding:16px; margin-bottom:14px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:8px; margin-bottom:10px;">
+          <strong class="text-accent1" style="font-size:12px;">Visit: {{ r.created_at|date:"M d, Y at H:i" }}</strong>
+          <span style="font-size:11px; color:var(--subtle);">ID: #{{ r.id }}</span>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-bottom:12px; font-size:13px; text-align:center;">
+          <div style="background:var(--bg); padding:6px; border-radius:4px;"><small class="text-subtle" style="display:block; font-size:9.5px; text-transform:uppercase;">BP</small><strong>{{ r.blood_pressure }} mmHg</strong></div>
+          <div style="background:var(--bg); padding:6px; border-radius:4px;"><small class="text-subtle" style="display:block; font-size:9.5px; text-transform:uppercase;">Glucose</small><strong class="text-accent2">{{ r.glucose }} mg/dL</strong></div>
+          <div style="background:var(--bg); padding:6px; border-radius:4px;"><small class="text-subtle" style="display:block; font-size:9.5px; text-transform:uppercase;">Cholesterol</small><strong class="text-accent4">{{ r.cholesterol }} mg/dL</strong></div>
+        </div>
+        <div style="font-size:13px; margin-bottom:8px;"><strong class="text-subtle">Symptoms:</strong> {{ r.symptoms_text }}</div>
+        {% if r.diagnosis_text %}
+          <div style="font-size:13px; font-style:italic;"><strong class="text-subtle">Notes:</strong> {{ r.diagnosis_text }}</div>
+        {% endif %}
+      </div>
+      {% endfor %}
+    {% else %}
+      <p class="text-subtle" style="text-align:center; padding:32px;">No clinical records uploaded.</p>
+    {% endif %}
+  </div>
+
+  <!-- Prediction records log -->
+  <div class="card">
+    <div class="card-title">ML Disease Prediction Reports</div>
+    {% if predictions %}
+      {% for p in predictions %}
+      <div style="background:var(--card2); border:1px solid var(--border); border-radius:8px; padding:16px; margin-bottom:14px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:8px; margin-bottom:10px;">
+          <strong class="text-accent3" style="font-size:12px;">{{ p.prediction_date|date:"M d, Y" }}</strong>
+          <a href="{% url 'download_prediction_pdf' p.id %}" class="btn btn-outline btn-sm" style="padding: 2px 6px; font-size: 10.5px;">PDF</a>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <div style="font-size:15px; font-weight:700; color:var(--accent1);">{{ p.predicted_disease }}</div>
+            <div style="font-size:12px; color:var(--subtle); margin-top:2px;">Model: {{ p.model_used }}</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:18px; font-weight:700; color:{% if p.confidence_score >= 80 %}var(--accent4){% elif p.confidence_score >= 60 %}var(--accent3){% else %}var(--accent2){% endif %};">{{ p.confidence_score }}%</div>
+            <div style="font-size:10px; color:var(--subtle); text-transform:uppercase; margin-top:2px;">Confidence</div>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    {% else %}
+      <p class="text-subtle" style="text-align:center; padding:32px;">No prediction records linked yet.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

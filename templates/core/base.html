@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}BioMedNLP{% endblock %} · Biomedical NLP System</title>
+{% load static %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:       #0D1B2A;
+  --card:     #112236;
+  --card2:    #152840;
+  --border:   #1E3350;
+  --accent1:  #00C9A7;
+  --accent2:  #FF6B6B;
+  --accent3:  #FFD93D;
+  --accent4:  #6BCB77;
+  --text:     #E8F4FD;
+  --subtle:   #8BA4BE;
+  --radius:   10px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Inter', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+}
+
+/* ── sidebar ── */
+.sidebar {
+  width: 240px;
+  min-height: 100vh;
+  background: var(--card);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  top: 0; left: 0;
+  z-index: 100;
+}
+
+.sidebar-brand {
+  padding: 24px 20px 20px;
+  border-bottom: 1px solid var(--border);
+}
+.sidebar-brand h1 {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--accent1);
+  line-height: 1.2;
+}
+.sidebar-brand p {
+  font-size: 11px;
+  color: var(--subtle);
+  margin-top: 4px;
+}
+
+.sidebar-nav { flex: 1; padding: 16px 0; }
+
+.nav-section {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: var(--subtle);
+  text-transform: uppercase;
+  padding: 12px 20px 6px;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 20px;
+  color: var(--subtle);
+  text-decoration: none;
+  font-size: 13.5px;
+  font-weight: 500;
+  transition: all .18s;
+  border-left: 3px solid transparent;
+}
+.nav-item:hover { color: var(--text); background: var(--card2); }
+.nav-item.active { color: var(--accent1); border-left-color: var(--accent1); background: rgba(0,201,167,.06); }
+
+.nav-item .icon { font-size: 16px; width: 20px; text-align: center; }
+
+.sidebar-footer {
+  padding: 16px 20px;
+  border-top: 1px solid var(--border);
+  font-size: 11px;
+  color: var(--subtle);
+}
+
+/* ── main ── */
+.main-content {
+  margin-left: 240px;
+  flex: 1;
+  min-height: 100vh;
+}
+
+.topbar {
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+  padding: 16px 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.topbar h2 {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 20px;
+  font-weight: 600;
+}
+.topbar-right { display: flex; align-items: center; gap: 12px; }
+
+.content { padding: 32px; }
+
+/* ── cards ── */
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+}
+.card-sm { padding: 18px 20px; }
+
+.card-title {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--subtle);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 12px;
+}
+
+/* ── stat boxes ── */
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px,1fr)); gap: 16px; margin-bottom: 28px; }
+
+.stat-box {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+}
+.stat-box .label { font-size: 11px; color: var(--subtle); text-transform: uppercase; letter-spacing: .08em; }
+.stat-box .value { font-family: 'Space Grotesk', sans-serif; font-size: 28px; font-weight: 700; margin-top: 4px; }
+.stat-box .sub   { font-size: 11px; color: var(--subtle); margin-top: 2px; }
+
+/* ── metric badges ── */
+.metric-row { display: grid; grid-template-columns: repeat(4,1fr); gap: 14px; }
+.metric-badge {
+  background: var(--card2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px;
+  text-align: center;
+}
+.metric-badge .name  { font-size: 11px; color: var(--subtle); text-transform: uppercase; }
+.metric-badge .score {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 26px;
+  font-weight: 700;
+  margin-top: 4px;
+}
+
+/* ── buttons ── */
+.btn {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 9px 20px;
+  border: none; border-radius: 7px;
+  font-size: 13.5px; font-weight: 600; cursor: pointer;
+  text-decoration: none;
+  transition: all .15s;
+}
+.btn-primary  { background: var(--accent1); color: #0D1B2A; }
+.btn-primary:hover  { background: #00b896; }
+.btn-danger   { background: var(--accent2); color: #fff; }
+.btn-outline  { background: transparent; border: 1px solid var(--border); color: var(--text); }
+.btn-outline:hover { border-color: var(--accent1); color: var(--accent1); }
+.btn-sm       { padding: 6px 14px; font-size: 12.5px; }
+
+/* ── forms ── */
+.form-group { margin-bottom: 18px; }
+label { display: block; font-size: 12.5px; font-weight: 500; color: var(--subtle); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .05em; }
+input, select, textarea {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  color: var(--text);
+  padding: 10px 14px;
+  font-size: 14px;
+  font-family: inherit;
+  outline: none;
+  transition: border-color .15s;
+}
+input:focus, select:focus, textarea:focus { border-color: var(--accent1); }
+select option { background: var(--card); }
+
+/* ── tables ── */
+table { width: 100%; border-collapse: collapse; }
+th { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--subtle); padding: 10px 14px; text-align: left; border-bottom: 1px solid var(--border); }
+td { padding: 11px 14px; border-bottom: 1px solid var(--border); font-size: 13.5px; }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: rgba(255,255,255,.02); }
+
+/* ── badges ── */
+.badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.badge-green  { background: rgba(107,203,119,.15); color: var(--accent4); }
+.badge-red    { background: rgba(255,107,107,.15); color: var(--accent2); }
+.badge-yellow { background: rgba(255,217,61,.15);  color: var(--accent3); }
+.badge-blue   { background: rgba(0,201,167,.15);   color: var(--accent1); }
+
+/* ── alerts ── */
+.alert {
+  padding: 12px 18px;
+  border-radius: 8px;
+  font-size: 13.5px;
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.alert-info    { background: rgba(0,201,167,.1);  border: 1px solid rgba(0,201,167,.3);  color: var(--accent1); }
+.alert-warning { background: rgba(255,217,61,.1); border: 1px solid rgba(255,217,61,.3); color: var(--accent3); }
+.alert-error   { background: rgba(255,107,107,.1);border: 1px solid rgba(255,107,107,.3);color: var(--accent2); }
+
+/* ── chart wrappers ── */
+.chart-img { width: 100%; border-radius: 8px; display: block; }
+.chart-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.chart-grid-1 { display: grid; grid-template-columns: 1fr; gap: 20px; }
+
+/* ── model tabs ── */
+.model-tabs { display: flex; gap: 8px; margin-bottom: 24px; flex-wrap: wrap; }
+.model-tab {
+  padding: 8px 18px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  color: var(--subtle);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: all .15s;
+}
+.model-tab:hover { border-color: var(--accent1); color: var(--accent1); }
+.model-tab.active { background: var(--accent1); color: var(--bg); border-color: var(--accent1); }
+
+/* ── progress bar ── */
+.prob-row { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.prob-label { font-size: 13px; width: 140px; flex-shrink: 0; }
+.prob-bar-wrap { flex: 1; background: var(--bg); border-radius: 4px; height: 8px; overflow: hidden; }
+.prob-bar { height: 100%; border-radius: 4px; background: var(--accent1); transition: width .6s; }
+.prob-val { font-size: 12px; color: var(--subtle); width: 50px; text-align: right; }
+
+/* ── spinner ── */
+.spinner {
+  width: 32px; height: 32px;
+  border: 3px solid var(--border);
+  border-top-color: var(--accent1);
+  border-radius: 50%;
+  animation: spin .8s linear infinite;
+  display: inline-block;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── pagination ── */
+.pagination { display: flex; gap: 6px; margin-top: 20px; justify-content: center; }
+.pagination a, .pagination span {
+  padding: 6px 12px; border-radius: 6px; font-size: 13px;
+  border: 1px solid var(--border); text-decoration: none; color: var(--subtle);
+}
+.pagination .current { background: var(--accent1); color: var(--bg); border-color: var(--accent1); }
+
+/* ── prediction result box ── */
+.result-hero {
+  text-align: center;
+  padding: 32px;
+  background: linear-gradient(135deg, rgba(0,201,167,.08), rgba(0,201,167,.02));
+  border: 1px solid rgba(0,201,167,.25);
+  border-radius: var(--radius);
+  margin-bottom: 24px;
+}
+.result-disease { font-family: 'Space Grotesk', sans-serif; font-size: 36px; font-weight: 700; color: var(--accent1); }
+.result-conf    { font-size: 16px; color: var(--subtle); margin-top: 6px; }
+
+/* ── misc ── */
+.section-header { margin-bottom: 20px; }
+.section-header h3 { font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 600; }
+.section-header p  { color: var(--subtle); font-size: 13px; margin-top: 4px; }
+
+.divider { border: none; border-top: 1px solid var(--border); margin: 28px 0; }
+
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+
+.text-accent1 { color: var(--accent1); }
+.text-accent2 { color: var(--accent2); }
+.text-accent3 { color: var(--accent3); }
+.text-accent4 { color: var(--accent4); }
+.text-subtle  { color: var(--subtle); }
+
+.mt-4 { margin-top: 16px; }
+.mt-6 { margin-top: 24px; }
+.mb-4 { margin-bottom: 16px; }
+
+.training-banner {
+  background: rgba(255,217,61,.07);
+  border: 1px solid rgba(255,217,61,.3);
+  border-radius: 8px;
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 24px;
+}
+</style>
+{% block extra_head %}{% endblock %}
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="sidebar-brand">
+    <h1>🧬 BioMed NLP</h1>
+    <p>Disease Prediction System</p>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-section">Overview</div>
+    <a href="{% url 'dashboard' %}" class="nav-item {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+      <span class="icon">🏠</span> Dashboard
+    </a>
+    <a href="{% url 'data_visualization' %}" class="nav-item {% if request.resolver_match.url_name == 'data_visualization' %}active{% endif %}">
+      <span class="icon">📊</span> Data Explorer
+    </a>
+
+    <div class="nav-section">Machine Learning</div>
+    <a href="{% url 'train_models' %}" class="nav-item {% if request.resolver_match.url_name == 'train_models' %}active{% endif %}">
+      <span class="icon">⚙️</span> Train Models
+    </a>
+    <a href="{% url 'model_comparison' %}" class="nav-item {% if request.resolver_match.url_name == 'model_comparison' %}active{% endif %}">
+      <span class="icon">📈</span> Compare Models
+    </a>
+
+    <div class="nav-section">Clinical</div>
+    <a href="{% url 'nlp_analysis' %}" class="nav-item {% if request.resolver_match.url_name == 'nlp_analysis' %}active{% endif %}">
+      <span class="icon">📝</span> NLP Notes Analyzer
+    </a>
+    <a href="{% url 'predict_disease' %}" class="nav-item {% if request.resolver_match.url_name == 'predict_disease' %}active{% endif %}">
+      <span class="icon">🔬</span> Predict Disease
+    </a>
+    <a href="{% url 'prediction_history' %}" class="nav-item {% if request.resolver_match.url_name == 'prediction_history' %}active{% endif %}">
+      <span class="icon">📋</span> Prediction Log
+    </a>
+    <a href="{% url 'patients' %}" class="nav-item {% if request.resolver_match.url_name == 'patients' %}active{% endif %}">
+      <span class="icon">👥</span> Patients
+    </a>
+  </nav>
+  <div class="sidebar-footer">
+    B.Tech Final Year Project<br>Biomedical NLP · 2024
+  </div>
+</aside>
+
+<div class="main-content">
+  <div class="topbar">
+    <h2>{% block page_title %}Dashboard{% endblock %}</h2>
+    <div class="topbar-right">
+      {% if request.user.is_authenticated %}
+        <span class="text-subtle" style="font-size: 13.5px; font-weight: 500; margin-right: 15px;">👤 {{ request.user.username }}</span>
+        <a href="{% url 'logout' %}" class="btn btn-outline btn-sm" style="margin-right: 15px; padding: 6px 12px;">Logout</a>
+      {% endif %}
+      <a href="{% url 'predict_disease' %}" class="btn btn-primary btn-sm">+ New Prediction</a>
+    </div>
+  </div>
+
+  <div class="content">
+    {% for msg in messages %}
+    <div class="alert {% if msg.tags == 'error' %}alert-error{% elif msg.tags == 'warning' %}alert-warning{% else %}alert-info{% endif %}">
+      {% if msg.tags == 'error' %}⚠️{% elif msg.tags == 'warning' %}💡{% else %}ℹ️{% endif %}
+      {{ msg }}
+    </div>
+    {% endfor %}
+
+    {% block content %}{% endblock %}
+  </div>
+</div>
+
+{% block extra_scripts %}{% endblock %}
+</body>
+</html>
